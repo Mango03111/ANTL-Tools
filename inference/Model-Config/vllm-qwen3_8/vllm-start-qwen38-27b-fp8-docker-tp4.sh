@@ -1,11 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-# vLLM Docker serve: Qwen3.8-27B-FP8 on 4x RTX 4090 with tensor parallelism
-# Usage: bash ~/vllm-start-qwen38-27b-fp8-docker-tp4.sh
+# vLLM Docker serve: Qwen3.8-27B-FP8 on 4x RTX 3090 with tensor parallelism
+# Usage: bash /root/hyx/llm-launch-bash/vllm-start-qwen38-27b-fp8-docker-tp4.sh
 readonly CONTAINER_NAME="vllm-qwen3.8-27b-fp8"
 readonly IMAGE_NAME="vllm/vllm-openai:v0.27.1"
-readonly MODEL_DIR="/home/antl/llm_model/Qwen3.8-27B-FP8"
+readonly MODEL_DIR="/var/lib/docker/hyx/llm_model/Qwen3.8-27B-FP8"
 readonly CONTAINER_MODEL_DIR="/models/Qwen3.8-27B-FP8"
 
 if docker container inspect "${CONTAINER_NAME}" >/dev/null 2>&1; then
@@ -23,23 +23,31 @@ exec docker run --detach \
   --restart unless-stopped \
   --gpus '"device=0,1,2,3"' \
   --ipc host \
+  --env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
   --publish 8000:8000 \
   --volume "${MODEL_DIR}:${CONTAINER_MODEL_DIR}:ro" \
   "${IMAGE_NAME}" \
   "${CONTAINER_MODEL_DIR}" \
   --host 0.0.0.0 \
   --port 8000 \
-  --served-model-name qwen38-27b \
+  --served-model-name qwen38-27b-fp8 \
   --trust-remote-code \
   --dtype auto \
+  --kv-cache-dtype fp8 \
   --max-model-len 262144 \
-  --max-num-batched-tokens 8192 \
+  --max-num-batched-tokens 16384 \
   --max-num-seqs 8 \
-  --gpu-memory-utilization 0.94 \
+  --gpu-memory-utilization 0.92 \
   --enable-prefix-caching \
   --enable-auto-tool-choice \
-  --limit-mm-per-prompt.image 10 \
+  --limit-mm-per-prompt.image 40 \
   --limit-mm-per-prompt.video 0 \
+  --mm-processor-kwargs '{"max_pixels":2359296}' \
   --tool-call-parser qwen3_xml \
   --reasoning-parser qwen3 \
+  --performance-mode balanced \
+  --optimization-level 3 \
+  --enable-chunked-prefill \
+  --max-cudagraph-capture-size 32 \
+  --speculative-config '{"method":"mtp","num_speculative_tokens":3,"use_local_argmax_reduction":true}' \
   --tensor-parallel-size 4
