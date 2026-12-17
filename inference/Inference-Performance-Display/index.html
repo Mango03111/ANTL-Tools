@@ -313,6 +313,10 @@
       background: rgba(10, 22, 32, 0.92);
     }
 
+    .meta-item.model-meta-item {
+      overflow: hidden;
+    }
+
     .meta-label {
       display: block;
       margin-bottom: 3px;
@@ -334,18 +338,25 @@
     }
 
     #model-value {
+      width: 100%;
+      overflow: hidden;
       text-overflow: clip;
     }
 
-    #model-value.model-scroll {
-      width: max-content;
-      animation: model-marquee 6s linear infinite;
-      transform: translateX(0);
+    #model-scroll-text {
+      display: inline-block;
+      min-width: 100%;
+    }
+
+    #model-scroll-text.model-scroll {
+      min-width: 0;
+      will-change: transform;
+      animation: model-marquee linear infinite;
     }
 
     @keyframes model-marquee {
-      from { transform: translateX(var(--model-start, 100%)); }
-      to { transform: translateX(var(--model-end, -100%)); }
+      from { transform: translate3d(var(--model-start, 100%), 0, 0); }
+      to { transform: translate3d(var(--model-end, -100%), 0, 0); }
     }
 
     main {
@@ -1471,9 +1482,9 @@
           <span class="meta-label">Metrics source</span>
           <span class="meta-value" id="source-value" title="--">--</span>
         </div>
-        <div class="meta-item">
+        <div class="meta-item model-meta-item">
           <span class="meta-label">Model</span>
-          <span class="meta-value" id="model-value">--</span>
+          <span class="meta-value" id="model-value"><span id="model-scroll-text">--</span></span>
         </div>
         <div class="meta-item">
           <span class="meta-label">Last sample</span>
@@ -1789,6 +1800,7 @@
         exportHistoryButton: document.getElementById("export-history-button"),
         source: document.getElementById("source-value"),
         model: document.getElementById("model-value"),
+        modelText: document.getElementById("model-scroll-text"),
         sampleTime: document.getElementById("sample-time-value"),
         backendPoll: document.getElementById("backend-poll-value"),
         running: document.getElementById("running-value"),
@@ -2048,21 +2060,27 @@
       }
 
       function updateModelScroll() {
-        const element = elements.model;
-        if (!element) return;
-        const text = element.textContent || "";
-        const containerWidth = element.parentElement ? element.parentElement.clientWidth : element.clientWidth;
+        const viewport = elements.model;
+        const textElement = elements.modelText;
+        if (!viewport || !textElement) return;
+        const text = textElement.textContent || "";
+        const containerWidth = viewport.clientWidth;
         if (text === modelScrollText && containerWidth === modelScrollWidth) return;
         modelScrollText = text;
         modelScrollWidth = containerWidth;
-        element.classList.remove("model-scroll");
-        element.style.removeProperty("--model-start");
-        element.style.removeProperty("--model-end");
-        element.style.removeProperty("--model-overflow");
-        if (element.scrollWidth > element.clientWidth) {
-          element.style.setProperty("--model-start", `${containerWidth}px`);
-          element.style.setProperty("--model-end", `${-element.scrollWidth}px`);
-          element.classList.add("model-scroll");
+        textElement.classList.remove("model-scroll");
+        textElement.style.removeProperty("--model-start");
+        textElement.style.removeProperty("--model-end");
+        const textWidth = textElement.scrollWidth;
+        if (textWidth > containerWidth) {
+          const distance = containerWidth + textWidth;
+          const durationSeconds = distance / 32;
+          textElement.style.setProperty("--model-start", `${containerWidth}px`);
+          textElement.style.setProperty("--model-end", `${-textWidth}px`);
+          textElement.style.animationDuration = `${durationSeconds}s`;
+          textElement.classList.add("model-scroll");
+        } else {
+          textElement.style.removeProperty("animation-duration");
         }
       }
 
@@ -2095,7 +2113,7 @@
       function renderMetricValues(snapshot) {
         elements.source.textContent = snapshot.source || "--";
         elements.source.title = snapshot.source || "--";
-        elements.model.textContent = snapshot.model || "--";
+        elements.modelText.textContent = snapshot.model || "--";
         elements.model.title = snapshot.model || "--";
         updateModelScroll();
         elements.sampleTime.textContent = snapshot.timestamp === null ? "--" : formatTime(snapshot.timestamp / 1000, true);

@@ -2,6 +2,14 @@
 # Current FP8 container served model: qwen38-27b-fp8 (Qwen3.8-27B).
 # China (Beijing): input 0.424, output 1.696.
 models:
+  # Local FP8 alias priced against the official qwen4-35b-a3b API model.
+  # China (Beijing), standard real-time price; no batch/cache discounts.
+  # Source: https://www.alibabacloud.com/help/en/model-studio/model-pricing
+  # Verified: 2026-12-09. This is a reference estimate for local inference.
+  qwen4-35b-a3b-fp8:
+    input_price_per_1m_tokens: 0.057
+    output_price_per_1m_tokens: 0.339
+    currency: USD
   qwen38-27b-fp8:
     input_price_per_1m_tokens: 0.424
     output_price_per_1m_tokens: 1.696
